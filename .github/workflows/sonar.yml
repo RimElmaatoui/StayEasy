@@ -25,6 +25,31 @@ jobs:
       - name: Compiler et executer les tests
         run: mvn -B clean verify
 
+      - name: Attendre que SonarQube soit disponible
+        shell: pwsh
+        env:
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          $url = "$env:SONAR_HOST_URL/api/system/status"
+          $pret = $false
+          for ($i = 1; $i -le 30; $i++) {
+            try {
+              $resultat = Invoke-RestMethod -Uri $url -TimeoutSec 10
+              if ($resultat.status -eq "UP") {
+                Write-Host "SonarQube est disponible."
+                $pret = $true
+                break
+              }
+              Write-Host "SonarQube répond, mais son statut est : $($resultat.status)"
+            } catch {
+              Write-Host "SonarQube n'est pas encore accessible (tentative $i/30)."
+            }
+            Start-Sleep -Seconds 10
+          }
+          if (-not $pret) {
+            throw "SonarQube est inaccessible. Vérifiez Docker et l'adresse SONAR_HOST_URL."
+          }
+
       - name: Analyser avec SonarQube
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
