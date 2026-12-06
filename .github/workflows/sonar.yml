@@ -27,7 +27,7 @@ jobs:
         run: mvn -B clean verify
 
       - name: Attendre que SonarQube soit disponible
-        shell: pwsh
+        shell: powershell
         env:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
         run: |
